@@ -1,7 +1,7 @@
 // Write your code here
-import {Component} from 'react'
-
 import Loader from 'react-loader-spinner'
+
+import {Component} from 'react'
 
 import TeamCard from '../TeamCard'
 
@@ -9,66 +9,56 @@ import './index.css'
 
 class Home extends Component {
   state = {
-    isLoading: true,
-    teamsList: [],
+    isTrue: true,
+    teamList: [],
   }
 
   componentDidMount() {
-    this.getTeams()
+    this.getResponse()
   }
 
-  // GETTING ALL THE TEAMS
-
-  getTeams = async () => {
+  getResponse = async () => {
     const response = await fetch('https://apis.ccbp.in/ipl')
     const data = await response.json()
-    const updatedData = data.teams.map(eachTeam => ({
-      name: eachTeam.name,
-      id: eachTeam.id,
-      teamImageURL: eachTeam.team_image_url,
+    const {teams} = data
+    console.log(data)
+    const newList = teams.map(eachValue => ({
+      name: eachValue.name,
+      id: eachValue.id,
+      teamImageUrl: eachValue.team_image_url,
     }))
-    this.setState({teamsList: updatedData, isLoading: false})
+    this.setState({teamList: newList, isTrue: false})
   }
-
-  // RENDERING TEAMS FROM TEAMCARD
-
-  renderingTeams = () => {
-    const {teamsList} = this.state
-    return (
-      <ul className="teams-list">
-        {teamsList.map(eachTeam => (
-          <TeamCard teamData={eachTeam} key={eachTeam.id} />
-        ))}
-      </ul>
-    )
-  }
-
-  // LOADER
-
-  renderLoader = () => (
-    // eslint-disable-next-line react/no-unknown-property
-    <div testid="loader" className="loader-container">
-      <Loader type="Oval" color="#ffffff" height="50" width="50" />
-    </div>
-  )
 
   render() {
-    const {isLoading} = this.state
-
+    const {teamList, isTrue} = this.state
     return (
-      <div className="home-route-container">
-        <div className="teams-list-container">
-          <div className="ipl-dashboard-heading-container">
-            <img
-              src="https://assets.ccbp.in/frontend/react-js/ipl-logo-img.png"
-              alt="ipl logo"
-              className="ipl-logo"
-            />
-            <h1 className="ipl-dashboard-heading">IPL Dashboard</h1>
-          </div>
-          {isLoading ? this.renderLoader() : this.renderingTeams()}
+      <>
+        <div className="main-cont">
+          {isTrue && (
+            <div data-testid="loader">
+              <Loader type="Oval" color="#ffffff" height={50} width={50} />
+            </div>
+          )}
+          {!isTrue && (
+            <>
+              <div className="logo-main">
+                <img
+                  src="https://assets.ccbp.in/frontend/react-js/ipl-logo-img.png"
+                  className="ipl-logo"
+                  alt="ipl logo"
+                />
+                <h1 className="logo-name">IPL Dashboard</h1>
+              </div>
+              <ul className="dash-list">
+                {teamList.map(eachValue => (
+                  <TeamCard key={eachValue.id} teamItem={eachValue} />
+                ))}
+              </ul>
+            </>
+          )}
         </div>
-      </div>
+      </>
     )
   }
 }

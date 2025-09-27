@@ -1,120 +1,96 @@
+// Write your code here
 import {Component} from 'react'
+
 import Loader from 'react-loader-spinner'
 
 import LatestMatch from '../LatestMatch'
+
 import MatchCard from '../MatchCard'
 
 import './index.css'
 
 class TeamMatches extends Component {
   state = {
-    isLoading: true,
-    recentMatchesData: {},
+    matchDetails: {},
+    isTrue: true,
   }
 
   componentDidMount() {
-    this.getRecentMatches()
+    this.getResponse()
   }
 
-  getFormattedObject = data => ({
-    umpires: data.umpires,
-    result: data.result,
-    manOfTheMatch: data.man_of_the_match,
-    id: data.id,
-    date: data.date,
-    venue: data.venue,
-    competingTeam: data.competing_team,
-    competingTeamLogo: data.competing_team_logo,
-    firstInnings: data.first_innings,
-    secondInnings: data.second_innings,
-    matchStatus: data.match_status,
-  })
-
-  getRecentMatches = async () => {
+  getResponse = async () => {
     const {match} = this.props
     const {params} = match
     const {id} = params
-
     const response = await fetch(`https://apis.ccbp.in/ipl/${id}`)
-    const fetchedData = await response.json()
-
-    const formattedData = {
-      teamBannerURL: fetchedData.team_banner_url,
-      latestMatch: this.getFormattedObject(fetchedData.latest_match_details),
-      recentMatches: fetchedData.recent_matches.map(recentMatch =>
-        this.getFormattedObject(recentMatch),
-      ),
+    const data = await response.json()
+    const newData = {
+      teamBannerUrl: data.team_banner_url,
+      latestMatchDetails: data.latest_match_details,
+      recentMatches: data.recent_matches,
     }
-    this.setState({recentMatchesData: formattedData, isLoading: false})
-  }
-
-  // GETTING CLASS NAME BASED ON EACH TEAM/ID
-
-  getTeamClassName = () => {
-    const {match} = this.props
-    const {params} = match
-    const {id} = params
-
-    switch (id) {
-      case 'RCB':
-        return 'rcb'
-      case 'KKR':
-        return 'kkr'
-      case 'KXP':
-        return 'kxp'
-      case 'CSK':
-        return 'csk'
-      case 'RR':
-        return 'rr'
-      case 'MI':
-        return 'mi'
-      case 'SH':
-        return 'srh'
-      case 'DC':
-        return 'dc'
-      default:
-        return ''
+    const {latestMatchDetails} = newData
+    const newLatestDetails = {
+      date: latestMatchDetails.date,
+      venue: latestMatchDetails.venue,
+      result: latestMatchDetails.result,
+      umpires: latestMatchDetails.umpires,
+      competingTeam: latestMatchDetails.competing_team,
+      competingTeamLogo: latestMatchDetails.competing_team_logo,
+      firstInnings: latestMatchDetails.first_innings,
+      secondInnings: latestMatchDetails.second_innings,
+      manOfTheMatch: latestMatchDetails.man_of_the_match,
     }
-  }
-
-  // LOADER
-
-  renderLoader = () => (
-    // eslint-disable-next-line react/no-unknown-property
-    <div testid="loader" className="loader-container">
-      <Loader type="Oval" color="#ffffff" height="50" />
-    </div>
-  )
-
-  // RENDERING TEAM BANNER URL & LATEST MATCH & MATCH CARD
-
-  renderTeamMatches = () => {
-    const {recentMatchesData} = this.state
-    const {teamBannerURL, recentMatches, latestMatch} = recentMatchesData
-
-    return (
-      <div className="team-matches-container">
-        <img src={teamBannerURL} alt="team banner" className="team-banner" />
-        <LatestMatch latestMatchData={latestMatch} />
-        <ul className="recent-matches-list">
-          {recentMatches.map(recentMatch => (
-            <MatchCard matchData={recentMatch} key={recentMatch.id} />
-          ))}
-        </ul>
-      </div>
-    )
+    const {recentMatches} = newData
+    const newRecentMatches = recentMatches.map(eachValue => ({
+      id: eachValue.id,
+      competingTeam: eachValue.competing_team,
+      competingTeamLogo: eachValue.competing_team_logo,
+      result: eachValue.result,
+      matchStatus: eachValue.match_status,
+    }))
+    newData.recentMatches = newRecentMatches
+    newData.latestMatchDetails = newLatestDetails
+    this.setState({matchDetails: newData, isTrue: false})
   }
 
   render() {
-    const {isLoading} = this.state
-    const className = `team-matches-route-container ${this.getTeamClassName()}`
-
+    const {matchDetails, isTrue} = this.state
+    const {match} = this.props
+    const {params} = match
+    const {id} = params
+    const {teamBannerUrl, latestMatchDetails, recentMatches} = matchDetails
     return (
-      <div className={className}>
-        {isLoading ? this.renderLoader() : this.renderTeamMatches()}
-      </div>
+      <>
+        <div className={`bg-container ${id}`}>
+          {isTrue && (
+            <div data-testid="loader">
+              <Loader type="Oval" color="#ffffff" height={50} width={50} />
+            </div>
+          )}
+          {!isTrue && (
+            <>
+              <img
+                src={teamBannerUrl}
+                className="banner-img"
+                alt="team banner"
+              />
+              <h1 className="latest-name">Latest Matches</h1>
+              <LatestMatch
+                key={latestMatchDetails.id}
+                latestDetails={latestMatchDetails}
+              />
+              <ul className="recent-list">
+                {recentMatches.map(eachValue => (
+                  <MatchCard key={eachValue.id} matchDetails={eachValue} />
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      </>
     )
   }
 }
-
 export default TeamMatches
